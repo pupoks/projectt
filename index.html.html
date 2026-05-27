@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Месторождение им. Фармана Салманова | Полная платформа</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #0a1a1f; min-height: 100vh; width: 100%; overflow-x: hidden; }
+
+        .splash-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #0a2e3b 0%, #063b30 100%);
+            display: flex; justify-content: center; align-items: center; z-index: 2000;
+            transition: opacity 0.8s ease;
+        }
+        .splash-content { text-align: center; color: white; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { opacity: 0.7; transform: scale(0.98);} 50% { opacity: 1; transform: scale(1);} 100% { opacity: 0.7; transform: scale(0.98);} }
+        .splash-logo { font-size: 5rem; margin-bottom: 1rem; }
+        .splash-title { font-size: 1.8rem; font-weight: 700; }
+        .progress-bar { width: 250px; height: 3px; background: rgba(255,255,255,0.2); border-radius: 10px; margin: 2rem auto 0; overflow: hidden; }
+        .progress-fill { width: 0%; height: 100%; background: #f59e0b; animation: loadProgress 2.5s ease forwards; }
+        @keyframes loadProgress { 0% { width: 0%; } 100% { width: 100%; } }
+
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); z-index: 1500;
+            justify-content: center; align-items: center;
+        }
+        .modal-card {
+            background: white; border-radius: 2rem; max-width: 450px; width: 90%; padding: 2rem;
+            animation: slideUp 0.3s ease;
+        }
+        @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .input-field { width: 100%; padding: 0.8rem; border-radius: 1rem; border: 1px solid #ddd; margin-bottom: 1rem; font-family: inherit; }
+        .btn-primary { background: #0f5b4b; color: white; border: none; padding: 0.8rem; width: 100%; border-radius: 2rem; font-weight: 600; cursor: pointer; }
+        .role-badge { display: inline-block; padding: 0.2rem 0.8rem; border-radius: 20px; font-size: 0.7rem; margin-left: 0.5rem; }
+        .role-engineer { background: #3b82f6; color: white; }
+        .role-management { background: #f59e0b; color: white; }
+        .role-economist { background: #8b5cf6; color: white; }
+        .info-box { background: #e0f2fe; padding: 0.8rem; border-radius: 1rem; margin-top: 1rem; font-size: 0.75rem; color: #075985; }
+
+        .detail-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(8px);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            overflow-y: auto;
+            padding: 2rem;
+        }
+        .detail-modal.active { display: flex; }
+        .detail-card {
+            background: white;
+            border-radius: 1.5rem;
+            max-width: 800px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease;
+        }
+        .detail-header {
+            background: linear-gradient(135deg, #1e6f5c, #0a3b2f);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 1.5rem 1.5rem 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+        }
+        .detail-header h3 { font-size: 1.2rem; }
+        .close-detail {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+        .detail-body { padding: 1.5rem; }
+        .detail-section {
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 1rem;
+        }
+        .detail-section h4 {
+            color: #0f5b4b;
+            margin-bottom: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .sensor-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.75rem;
+        }
+        .sensor-table th, .sensor-table td {
+            border: 1px solid #e2e8f0;
+            padding: 0.5rem;
+            text-align: left;
+        }
+        .sensor-table th { background: #f1f5f9; }
+        .history-log {
+            background: #f8fafc;
+            border-radius: 0.5rem;
+            padding: 0.5rem;
+            font-family: monospace;
+            font-size: 0.7rem;
+        }
+        .history-log p {
+            padding: 0.3rem 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .param-tag {
+            display: inline-block;
+            background: #e2e8f0;
+            padding: 0.2rem 0.5rem;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            margin: 0.2rem;
+        }
+
+        .main-app { display: none; width: 100%; }
+        
+        .hero {
+            width: 100%;
+            background: linear-gradient(135deg, #0a2e3b 0%, #0f5b4b 100%);
+            color: white;
+            padding: 0;
+            overflow: hidden;
+        }
+        .hero-container {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: stretch;
+            width: 100%;
+        }
+        .hero-content {
+            flex: 2;
+            padding: 1.5rem 2rem;
+            min-width: 280px;
+        }
+        .hero-image {
+            flex: 1;
+            min-width: 280px;
+            max-width: 450px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: stretch;
+        }
+        .hero-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .user-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .user-info {
+            background: rgba(255,255,255,0.15);
+            padding: 0.5rem 1.2rem;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .action-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .action-btn { background: rgba(255,255,255,0.2); border: none; color: white; padding: 0.5rem 1.2rem; border-radius: 40px; cursor: pointer; font-size: 0.8rem; transition: 0.2s; }
+        .action-btn:hover { background: rgba(255,255,255,0.35); }
+        .logout-btn { background: rgba(255,255,255,0.2); border: none; color: white; padding: 0.5rem 1.2rem; border-radius: 40px; cursor: pointer; }
+        .hero h1 { font-size: 1.5rem; margin-bottom: 0.5rem; }
+        
+        .block-nav {
+            width: 100%;
+            background: white;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .block-btn {
+            background: transparent;
+            border: none;
+            padding: 0.7rem 1.5rem;
+            font-weight: 600;
+            border-radius: 60px;
+            cursor: pointer;
+            color: #4b5563;
+            transition: 0.2s;
+        }
+        .block-btn i { margin-right: 0.5rem; }
+        .block-btn.active { background: #0f5b4b; color: white; }
+        
+        .container {
+            width: 100%;
+            max-width: 100%;
+            padding: 2rem;
+            margin: 0;
+        }
+        
+        .block-pane { display: none; animation: fadeIn 0.3s ease; width: 100%; }
+        .block-pane.active-pane { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            width: 100%;
+        }
+        .card { background: white; border-radius: 1.5rem; overflow: hidden; box-shadow: 0 12px 28px rgba(0,0,0,0.08); border: 1px solid #e9edf2; }
+        .card-header { padding: 1rem 1.2rem; font-weight: 700; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+        .card-header.oil { background: linear-gradient(135deg, #1e6f5c, #0a3b2f); color: white; }
+        .card-header.gas { background: linear-gradient(135deg, #1e40af, #3b82f6); color: white; }
+        .card-header.energy { background: linear-gradient(135deg, #d97706, #f59e0b); color: white; }
+        .card-header.infra { background: linear-gradient(135deg, #6d28d9, #8b5cf6); color: white; }
+        .card-content { padding: 1.2rem; }
+        
+        .editable-field { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0; border-bottom: 1px solid #eef2f6; }
+        .edit-icon { color: #0f5b4b; cursor: pointer; opacity: 0.6; transition: 0.2s; margin-left: 0.5rem; }
+        .edit-icon:hover { opacity: 1; }
+        .readonly-badge { background: #e2e8f0; color: #475569; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.65rem; font-weight: normal; }
+        
+        .equipment-item {
+            background: #f8fafc; border-radius: 1rem; padding: 1rem; margin-bottom: 0.8rem;
+            display: flex; justify-content: space-between; align-items: center; border-left: 4px solid #10b981;
+            cursor: pointer;
+        }
+        .equipment-item.warning { background: #fef3c7; border-left-color: #f59e0b; animation: blinkWarning 1.5s infinite; }
+        @keyframes blinkWarning { 0%,100% { background: #fef3c7; } 50% { background: #fde68a; } }
+        .to-status { font-size: 0.7rem; padding: 0.2rem 0.6rem; border-radius: 20px; background: #10b981; color: white; }
+        .to-status.warning { background: #f59e0b; }
+        
+        .clickable-row { cursor: pointer; transition: background 0.2s; }
+        .clickable-row:hover { background: #e0f2fe; }
+        
+        .equip-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+        }
+        .equip-table th {
+            background: #f1f5f9;
+            padding: 0.6rem;
+            text-align: left;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        .equip-table td {
+            padding: 0.5rem 0.6rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .tech-note {
+            background: #fefce8;
+            padding: 0.8rem;
+            border-radius: 0.8rem;
+            margin-top: 1rem;
+            font-size: 0.75rem;
+            border-left: 3px solid #f59e0b;
+        }
+        
+        .power-source {
+            background: #f8fafc;
+            border-radius: 1rem;
+            padding: 1rem;
+            margin-bottom: 0.8rem;
+            border-left: 4px solid;
+        }
+        .power-source.gpg1 { border-left-color: #10b981; }
+        .power-source.gpg2 { border-left-color: #3b82f6; }
+        .power-source.dgu { border-left-color: #8b5cf6; }
+        .status-badge { padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.7rem; font-weight: 600; }
+        .status-work { background: #d1fae5; color: #065f46; }
+        .status-reserve { background: #dbeafe; color: #1e40af; }
+        .balance-bar { background: #f1f5f9; border-radius: 1rem; padding: 1rem; margin-top: 1rem; }
+        .balance-progress { background: #e2e8f0; border-radius: 1rem; height: 2rem; overflow: hidden; margin: 0.5rem 0; }
+        .balance-fill { background: linear-gradient(90deg, #10b981, #f59e0b); height: 100%; width: 0%; display: flex; align-items: center; justify-content: flex-end; padding-right: 0.5rem; color: white; font-size: 0.7rem; font-weight: 600; transition: width 0.3s; }
+        .cell-panel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 0.8rem; }
+        .cell-btn { background: #e2e8f0; border: none; border-radius: 0.5rem; padding: 0.5rem; font-size: 0.7rem; cursor: pointer; font-family: inherit; }
+        .cell-btn:hover { background: #cbd5e1; }
+        
+        .map-container { background: #0f172a; border-radius: 1rem; padding: 1rem; margin-top: 1rem; overflow-x: auto; }
+        .map-svg { width: 100%; min-width: 1100px; background: #0f172a; border-radius: 0.5rem; }
+        .vehicle-icon { cursor: pointer; transition: transform 0.2s; }
+        .vehicle-icon:hover { transform: scale(1.1); }
+        .gps-data { margin-top: 1rem; font-size: 0.75rem; background: #f1f5f9; padding: 0.8rem; border-radius: 0.5rem; }
+        .alert-msg { background: #fee2e2; border-left: 4px solid #ef4444; padding: 0.5rem; margin-top: 0.5rem; border-radius: 0.5rem; color: #991b1b; display: none; }
+        .btn-sm { background: #0f5b4b; color: white; border: none; padding: 0.3rem 0.8rem; border-radius: 1.5rem; cursor: pointer; font-size: 0.7rem; }
+        
+        .status-item { display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid #eef2f6; }
+        
+        .file-input { display: none; }
+        footer { text-align: center; padding: 1.5rem; font-size: 0.7rem; color: #7f8c8d; background: #f1f5f9; width: 100%; }
+        
+        @media (max-width: 700px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+            .block-btn { padding: 0.5rem 1rem; font-size: 0.7rem; }
+            .hero-container { flex-direction: column; }
+            .hero-image { max-width: 100%; height: 200px; }
+            .container { padding: 1rem; }
+            .equip-table { font-size: 0.7rem; }
+            .cell-panel { grid-template-columns: repeat(3, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="splash" class="splash-screen">
+    <div class="splash-content">
+        <div class="splash-logo"><i class="fas fa-oil-can"></i> <i class="fas fa-bolt"></i> <i class="fas fa-map-marked-alt"></i></div>
+        <div class="splash-title">Месторождение им. Фармана Салманова</div>
+        <div class="splash-sub">Корпоративная платформа | GPS/ГЛОНАСС мониторинг</div>
+        <div class="progress-bar"><div class="progress-fill"></div></div>
+    </div>
+</div>
+
+<div id="authModal" class="modal-overlay">
+    <div class="modal-card">
+        <div style="text-align:right; cursor:pointer; font-size:1.5rem;" onclick="closeAuthModal()">&times;</div>
+        <h2 style="color:#0f5b4b; margin-bottom:1rem;"><i class="fas fa-sign-in-alt"></i> Вход в систему</h2>
+        <div id="loginForm">
+            <input type="email" id="loginEmail" class="input-field" placeholder="Корпоративная почта">
+            <input type="password" id="loginPassword" class="input-field" placeholder="Пароль">
+            <button class="btn-primary" onclick="loginUser()">Войти</button>
+            <div class="info-box">
+                <strong>📋 Тестовые аккаунты:</strong><br>
+                🔧 ivanov@oil-engineer.ru / 123 — Инженер<br>
+                📊 petrova@oil-management.ru / 123 — Руководство<br>
+                💰 sidorov@oil-economist.ru / 123 — Экономист
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="detailModal" class="detail-modal">
+    <div class="detail-card">
+        <div class="detail-header">
+            <h3 id="detailTitle">Оборудование</h3>
+            <button class="close-detail" onclick="closeDetailModal()">&times;</button>
+        </div>
+        <div class="detail-body" id="detailBody"></div>
+    </div>
+</div>
+
+<div id="mainApp" class="main-app">
+    <div class="hero">
+        <div class="hero-container">
+            <div class="hero-content">
+                <div class="user-bar">
+                    <div class="user-info">
+                        <i class="fas fa-user-circle"></i> <span id="userNameDisplay"></span>
+                        <span id="userRoleDisplay" class="role-badge"></span>
+                        <span id="accessLevel" style="background:#1f2937; padding:0.2rem 0.6rem; border-radius:20px; font-size:0.65rem;"></span>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="action-btn" onclick="exportData()"><i class="fas fa-download"></i> Экспорт</button>
+                        <button class="action-btn" onclick="document.getElementById('importFile').click()"><i class="fas fa-upload"></i> Импорт</button>
+                        <input type="file" id="importFile" class="file-input" accept=".json" onchange="importData(this)">
+                        <button class="logout-btn" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Выйти</button>
+                    </div>
+                </div>
+                <h1><i class="fas fa-oil-can"></i> Месторождение им. Фармана Салманова</h1>
+            </div>
+            <div class="hero-image">
+                <img src="https://images.unsplash.com/photo-1581091226033-d5c48150dbaa?w=500&h=500&fit=crop" alt="Месторождение">
+            </div>
+        </div>
+    </div>
+
+    <div class="block-nav">
+        <button class="block-btn active" data-block="oil"><i class="fas fa-oil-can"></i> Нефтяной комплекс</button>
+        <button class="block-btn" data-block="gas"><i class="fas fa-gas-pump"></i> Газовый комплекс</button>
+        <button class="block-btn" data-block="energy"><i class="fas fa-bolt"></i> Энергетика и сети</button>
+        <button class="block-btn" data-block="infra"><i class="fas fa-building"></i> Общепромысловая инфраструктура</button>
+    </div>
+
+    <div class="container">
+        <!-- НЕФТЯНОЙ КОМПЛЕКС -->
+        <div id="oil-block" class="block-pane active-pane">
+            <div class="dashboard-grid">
+                <div class="card">
+                    <div class="card-header oil"><span><i class="fas fa-clock"></i> Автоконтроль моточасов / ТО</span><span id="oil-edit-badge" class="readonly-badge"><i class="fas fa-pen"></i> Редактирование</span></div>
+                    <div class="card-content" id="equipment-list"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header oil"><span><i class="fas fa-id-card"></i> Паспорт оборудования</span><span class="readonly-badge"><i class="fas fa-eye"></i> Просмотр</span></div>
+                    <div class="card-content" id="passport-info"><p style="color:#6b7280; text-align:center;"><i class="fas fa-fingerprint"></i><br>Нажмите на оборудование</p></div>
+                </div>
+                <div class="card">
+                    <div class="card-header oil"><span><i class="fas fa-clipboard-list"></i> Создание заявки на ремонт</span><span id="oil-request-badge" class="readonly-badge"><i class="fas fa-pen"></i> Редактирование</span></div>
+                    <div class="card-content">
+                        <select id="repair-equipment" class="input-field">
+                            <option>Сепаратор НГС-1 (куст 3)</option>
+                            <option>Насос ЦНС-180 (КНС)</option>
+                            <option>АГЗУ Спутник AM40</option>
+                        </select>
+                        <textarea id="repair-desc" class="input-field" rows="2" placeholder="Описание неисправности..."></textarea>
+                        <button id="repair-btn" class="btn-primary" onclick="createRepairRequest()"><i class="fas fa-paper-plane"></i> Создать заявку</button>
+                        <div id="repair-success" style="margin-top:0.8rem; display:none;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header oil"><span><i class="fas fa-oil-can"></i> Оборудование нефтегазового комплекса</span><span class="readonly-badge">Кликните для детальной информации</span></div>
+                <div class="card-content">
+                    <table class="equip-table">
+                        <thead><tr><th>Оборудование</th><th>Тип/Модель</th><th>Информация об объекте</th></tr></thead>
+                        <tbody id="equipmentTableBody"></tbody>
+                    </table>
+                    <div class="tech-note">
+                        <i class="fas fa-info-circle"></i> <strong>Технологическая цепочка:</strong> Депульсатор → НГС 1 ст. (высокое давление) → НГВРП → НГС 2 ст. (низкое давление) → Резервуары РВС-5000.
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header oil"><span><i class="fas fa-chart-line"></i> Показатели добычи нефти</span><span class="readonly-badge"><i class="fas fa-pen"></i> Редактирование</span></div>
+                <div class="card-content">
+                    <div class="editable-field"><span>🛢️ Суточная добыча нефти</span><span><b id="oil_daily">18450</b> т/сут <i class="fas fa-edit edit-icon" onclick="editField('oil_daily', 'Добыча нефти (т/сут)', 'oil')"></i></span></div>
+                    <div class="editable-field"><span>📊 КИН (нефть)</span><span><b id="kin_value">0.38</b> <i class="fas fa-edit edit-icon" onclick="editField('kin_value', 'КИН', 'oil')"></i></span></div>
+                    <div class="editable-field"><span>⏱️ Средний дебит скважины</span><span><b id="oil_debit">22.5</b> т/сут <i class="fas fa-edit edit-icon" onclick="editField('oil_debit', 'Дебит', 'oil')"></i></span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ГАЗОВЫЙ КОМПЛЕКС -->
+        <div id="gas-block" class="block-pane">
+            <div class="dashboard-grid">
+                <div class="card">
+                    <div class="card-header gas"><span><i class="fas fa-fire"></i> Подготовка газа (НТС)</span><span id="gas-edit-badge" class="readonly-badge"><i class="fas fa-eye"></i> Только просмотр</span></div>
+                    <div class="card-content">
+                        <div class="editable-field"><span>🌡️ Температура НТС</span><span><b id="nts_temp">-15</b> °C <i class="fas fa-edit edit-icon" onclick="editField('nts_temp', 'Температура НТС', 'gas')"></i></span></div>
+                        <div class="editable-field"><span>💧 Точка росы</span><span><b id="dew_point">-40</b> °C <i class="fas fa-edit edit-icon" onclick="editField('dew_point', 'Точка росы', 'gas')"></i></span></div>
+                        <div class="editable-field"><span>📦 Конденсат (C5+)</span><span><b id="condensate">488</b> г/м³ <i class="fas fa-edit edit-icon" onclick="editField('condensate', 'Конденсат', 'gas')"></i></span></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header gas"><span><i class="fas fa-database"></i> Газовый пласт (сеноман ПК1)</span><span class="readonly-badge"><i class="fas fa-eye"></i> Только просмотр</span></div>
+                    <div class="card-content">
+                        <div class="editable-field"><span>🧊 Пористость</span><span><b id="porosity">0.21</b> <i class="fas fa-edit edit-icon" onclick="editField('porosity', 'Пористость', 'gas')"></i></span></div>
+                        <div class="editable-field"><span>💨 Проницаемость</span><span><b id="perm">508</b>·10⁻³ мкм² <i class="fas fa-edit edit-icon" onclick="editField('perm', 'Проницаемость', 'gas')"></i></span></div>
+                        <div class="editable-field"><span>📊 КИГ (газ)</span><span><b id="kig_value">0.83</b> <i class="fas fa-edit edit-icon" onclick="editField('kig_value', 'КИГ', 'gas')"></i></span></div>
+                        <div class="editable-field"><span>⛽ Запасы газа</span><span><b id="gas_reserves">112</b> млрд м³ <i class="fas fa-edit edit-icon" onclick="editField('gas_reserves', 'Запасы газа', 'gas')"></i></span></div>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header gas"><span><i class="fas fa-gas-pump"></i> Газовое оборудование</span><span class="readonly-badge">Типы и модели</span></div>
+                <div class="card-content">
+                    <table class="equip-table"><thead><tr><th>Оборудование</th><th>Тип/Модель</th></td></thead><tbody>
+                        <tr><td>АГЗУ</td><td>Спутник с расходомером АГАТ-1</td></tr>
+                        <tr><td>УПГ</td><td>Установка подготовки газа</td></tr>
+                        <tr><td>КНС газ</td><td>ЦНС 1300-120 (2 раб. + 1 рез.)</td></tr>
+                        <tr><td>Регулятор давления</td><td>РДП-500/10</td></tr>
+                        <tr><td>Узел учёта газа</td><td>СМД-1000</td></tr>
+                    </tbody></table>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header gas"><span><i class="fas fa-chart-line"></i> Показатели добычи газа</span><span class="readonly-badge"><i class="fas fa-pen"></i> Редактирование</span></div>
+                <div class="card-content">
+                    <div class="editable-field"><span>⛽ Суточная добыча газа</span><span><b id="gas_daily">42.3</b> млн м³/сут <i class="fas fa-edit edit-icon" onclick="editField('gas_daily', 'Добыча газа', 'gas')"></i></span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ЭНЕРГЕТИКА И СЕТИ -->
+        <div id="energy-block" class="block-pane">
+            <div class="dashboard-grid">
+                <div class="card">
+                    <div class="card-header energy"><span><i class="fas fa-bolt"></i> Генерация</span><span class="readonly-badge">ГПГУ + ДГУ</span></div>
+                    <div class="card-content">
+                        <div class="power-source gpg1">
+                            <div style="display: flex; justify-content: space-between;"><span><strong>⚡ ГПГУ №1</strong> (3,5 МВт)</span><span class="status-badge status-work">🟢 В работе</span></div>
+                            <div class="editable-field"><span>🕐 Моточасы:</span><span><b id="gpg1_hours">5420</b> ч <i class="fas fa-edit edit-icon" onclick="editField('gpg1_hours', 'Моточасы', 'energy')"></i></span></div>
+                            <div class="editable-field"><span>📊 Нагрузка:</span><span><b id="gpg1_load">80</b>% <i class="fas fa-edit edit-icon" onclick="editField('gpg1_load', 'Нагрузка %', 'energy')"></i></span></div>
+                        </div>
+                        <div class="power-source gpg2">
+                            <div style="display: flex; justify-content: space-between;"><span><strong>⚡ ГПГУ №2</strong> (3,5 МВт)</span><span id="gpg2_badge" class="status-badge status-reserve">🔵 В резерве</span></div>
+                            <div class="editable-field"><span>🕐 Моточасы:</span><span><b id="gpg2_hours">3180</b> ч <i class="fas fa-edit edit-icon" onclick="editField('gpg2_hours', 'Моточасы', 'energy')"></i></span></div>
+                            <button class="btn-sm" onclick="toggleGPGU2()">🔄 Ввести в работу</button>
+                        </div>
+                        <div class="power-source dgu">
+                            <div style="display: flex; justify-content: space-between;"><span><strong>⚙️ ДГУ</strong> (0,5 МВт)</span><span id="dgu_badge" class="status-badge status-reserve">🔵 Аварийный резерв</span></div>
+                            <button class="btn-sm" onclick="testDGU()">🔧 Тестирование ДГУ</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header energy"><span><i class="fas fa-transform"></i> Трансформация</span><span class="readonly-badge">Т1/Т2 + ЦРП</span></div>
+                    <div class="card-content">
+                        <div><strong>🔌 Трансформатор Т1</strong> (2,5 МВА)</div>
+                        <div class="editable-field"><span>🌡️ Температура масла:</span><span><b id="t1_temp">68</b>°C <i class="fas fa-edit edit-icon" onclick="editField('t1_temp', 'Температура', 'energy')"></i></span></div>
+                        <div class="editable-field"><span>📊 Загрузка:</span><span><b id="t1_load">65</b>% <i class="fas fa-edit edit-icon" onclick="editField('t1_load', 'Загрузка %', 'energy')"></i></span></div>
+                        <div style="margin-top:0.8rem;"><strong>🔌 Трансформатор Т2</strong> (2,5 МВА)</div>
+                        <div class="editable-field"><span>🌡️ Температура масла:</span><span><b id="t2_temp">65</b>°C <i class="fas fa-edit edit-icon" onclick="editField('t2_temp', 'Температура', 'energy')"></i></span></div>
+                        <div class="editable-field"><span>📊 Загрузка:</span><span><b id="t2_load">60</b>% <i class="fas fa-edit edit-icon" onclick="editField('t2_load', 'Загрузка %', 'energy')"></i></span></div>
+                        <div style="margin-top:0.8rem;"><strong><i class="fas fa-shield-alt"></i> ЦРП-10 кВ (9 ячеек)</strong></div>
+                        <div class="cell-panel" id="cell-panel"></div>
+                        <div id="cell-info" class="cell-info">Нажмите на ячейку для информации</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header energy"><span><i class="fas fa-chart-line"></i> Энергобаланс</span><span class="readonly-badge">Генерация → Потребление</span></div>
+                    <div class="card-content">
+                        <div class="balance-bar">
+                            <div><strong>🔋 Выработка:</strong> <span id="total_gen">3.5</span> МВт</div>
+                            <div><strong>💡 Потребление:</strong> <span id="total_cons">4.8</span> МВт <i class="fas fa-edit edit-icon" onclick="editField('total_cons', 'Потребление (МВт)', 'energy')"></i></div>
+                            <div><strong>📊 Резерв:</strong> <span id="free_reserve">-1.3</span> МВт <span id="reserve_warning" style="color:#ef4444;"></span></div>
+                            <div class="balance-progress"><div class="balance-fill" id="balance-fill" style="width:73%;">73%</div></div>
+                            <button class="btn-sm" onclick="simulateEmergency()" style="background:#dc2626;">⚠️ Симуляция аварии</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ОБЩЕПРОМЫСЛОВАЯ ИНФРАСТРУКТУРА -->
+        <div id="infra-block" class="block-pane">
+            <div class="dashboard-grid">
+                <div class="card">
+                    <div class="card-header infra"><span><i class="fas fa-building"></i> ВЖК (Вахтовый жилой комплекс)</span></div>
+                    <div class="card-content"><div class="status-item"><span>🏠 Загрузка мест</span><span><b>287/300</b> (96%)</span></div><div class="status-item"><span>🔥 Отопление</span><span class="status-badge status-work">+22°C</span></div></div>
+                </div>
+                <div class="card">
+                    <div class="card-header infra"><span><i class="fas fa-hospital"></i> АБК (Административно-бытовой комплекс)</span></div>
+                    <div class="card-content"><div class="status-item"><span>🖥️ Диспетчерская</span><span class="status-badge status-work">5 операторов</span></div><div class="status-item"><span>📦 Склад МТО</span><span class="status-badge status-work">85%</span></div></div>
+                </div>
+                <div class="card">
+                    <div class="card-header infra"><span><i class="fas fa-water"></i> Водоснабжение</span></div>
+                    <div class="card-content"><div class="status-item"><span>🚰 Артезианская скважина</span><span class="status-badge status-work">120 м³/ч</span></div><div class="status-item"><span>🛢️ Резервуары воды</span><span class="status-badge status-work">85% / 72%</span></div></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header infra"><span><i class="fas fa-map-marked-alt"></i> GPS/ГЛОНАСС мониторинг транспорта</span><span class="readonly-badge">Реальное время</span></div>
+                <div class="card-content">
+                    <div class="map-container">
+                        <svg class="map-svg" viewBox="0 0 1100 550" style="background: #0f172a; border-radius: 0.5rem;">
+                            <defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="#334155" stroke-width="0.5"/></pattern><marker id="arrow" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#f59e0b"/></marker></defs>
+                            <rect width="1100" height="550" fill="url(#grid)"/>
+                            <path d="M 550 30 L 550 520" stroke="#60a5fa" stroke-width="4" fill="none" stroke-dasharray="10,5"/>
+                            <rect x="490" y="20" width="120" height="30" rx="5" fill="#3b82f6" stroke="#fff"/><text x="550" y="40" fill="white" font-size="9" text-anchor="middle">Новый Уренгой</text>
+                            <text x="560" y="75" fill="#93c5fd" font-size="8">199 км</text>
+                            <rect x="490" y="85" width="120" height="30" rx="5" fill="#1e6f5c" stroke="#fff"/><text x="550" y="105" fill="white" font-size="9" text-anchor="middle">Ж/Д Пуровский</text>
+                            <text x="560" y="140" fill="#93c5fd" font-size="8">13 км</text>
+                            <rect x="490" y="150" width="120" height="30" rx="5" fill="#3b82f6" stroke="#fff"/><text x="550" y="170" fill="white" font-size="9" text-anchor="middle">Тарко-Сале</text>
+                            <text x="560" y="205" fill="#93c5fd" font-size="8">206 км</text>
+                            <rect x="490" y="215" width="120" height="30" rx="5" fill="#1e6f5c" stroke="#fff"/><text x="550" y="235" fill="white" font-size="9" text-anchor="middle">Толька</text>
+                            <text x="560" y="270" fill="#93c5fd" font-size="8">150 км</text>
+                            <rect x="460" y="280" width="180" height="35" rx="8" fill="#f59e0b" stroke="#fff" stroke-width="2"/><text x="550" y="303" fill="#1f2937" font-size="10" text-anchor="middle">🏭 м/р им. Ф. Салманова</text>
+                            <text x="560" y="340" fill="#93c5fd" font-size="8">240 км</text>
+                            <path d="M 550 185 L 550 275" stroke="#f59e0b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+                            <rect x="50" y="400" width="60" height="40" rx="5" fill="#1e6f5c" stroke="#fff"/><text x="80" y="425" fill="white" font-size="9" text-anchor="middle">АБК</text>
+                            <rect x="50" y="470" width="60" height="40" rx="5" fill="#1e6f5c" stroke="#fff"/><text x="80" y="495" fill="white" font-size="9" text-anchor="middle">ВЖК</text>
+                            <circle cx="200" cy="480" r="18" fill="#3b82f6" stroke="#fff"/><text x="200" y="484" fill="white" font-size="8" text-anchor="middle">💧</text><text x="200" y="505" fill="#93c5fd" font-size="8" text-anchor="middle">Водозабор</text>
+                            <polygon points="350,460 370,450 370,470" fill="#f59e0b" stroke="#fff"/><text x="360" y="488" fill="#fcd34d" font-size="9" text-anchor="middle">Верт.п.</text>
+                            <rect x="750" y="420" width="50" height="35" rx="4" fill="#10b981" stroke="#fff"/><text x="775" y="443" fill="white" font-size="8" text-anchor="middle">Куст 1-4</text>
+                            <rect x="850" y="380" width="50" height="35" rx="4" fill="#10b981" stroke="#fff"/><text x="875" y="403" fill="white" font-size="8" text-anchor="middle">Куст 5-8</text>
+                            <rect x="950" y="340" width="50" height="35" rx="4" fill="#10b981" stroke="#fff"/><text x="975" y="363" fill="white" font-size="8" text-anchor="middle">Куст 9-12</text>
+                            <path d="M 110 440 L 200 480 L 350 465 L 775 437 L 875 397 L 975 357" stroke="#f59e0b" stroke-width="3" fill="none" stroke-dasharray="8,4"/>
+                            <path d="M 80 420 L 110 440" stroke="#f59e0b" stroke-width="2" fill="none"/>
+                            <g id="vehicle1" class="vehicle-icon"><rect x="300" y="470" width="14" height="9" rx="2" fill="#f59e0b"/><text x="307" y="477" fill="#1f2937" font-size="7">В1</text></g>
+                            <g id="vehicle2" class="vehicle-icon"><rect x="550" y="462" width="14" height="9" rx="2" fill="#f59e0b"/><text x="557" y="469" fill="#1f2937" font-size="7">В2</text></g>
+                            <g id="vehicle3" class="vehicle-icon"><rect x="680" y="430" width="14" height="9" rx="2" fill="#ef4444"/><text x="687" y="437" fill="white" font-size="7">С1</text></g>
+                            <g id="convoy" class="vehicle-icon"><rect x="530" y="290" width="12" height="8" rx="2" fill="#8b5cf6"/><rect x="546" y="290" width="12" height="8" rx="2" fill="#8b5cf6"/><text x="560" y="310" fill="#c4b5fd" font-size="8">Грузовая колонна →</text></g>
+                            <rect x="830" y="470" width="250" height="75" rx="6" fill="#1e293b" stroke="#475569"/>
+                            <text x="955" y="490" fill="white" font-size="10" text-anchor="middle">Легенда</text>
+                            <rect x="845" y="500" width="14" height="9" rx="2" fill="#f59e0b"/><text x="868" y="509" fill="#94a3b8" font-size="8">Водовоз</text>
+                            <rect x="845" y="515" width="14" height="9" rx="2" fill="#ef4444"/><text x="868" y="524" fill="#94a3b8" font-size="8">Самосвал</text>
+                            <rect x="845" y="530" width="14" height="9" rx="2" fill="#8b5cf6"/><text x="868" y="539" fill="#94a3b8" font-size="8">Грузовая колонна</text>
+                        </svg>
+                    </div>
+                    <div class="gps-data"><i class="fas fa-satellite-dish"></i> <strong>GPS/ГЛОНАСС данные:</strong><br>• 🚛 Водовоз В1: движение от Водозабора к Кусту 3 | Скорость 35 км/ч<br>• 🚛 Водовоз В2: движение к ВЖК | Скорость 28 км/ч<br>• 🚛 Самосвал С1: движение по дороге к Кусту 5 | Скорость 42 км/ч<br>• 🚚 Грузовая колонна: движение по зимнику | 58 км от Тарко-Сале</div>
+                    <div id="alert-msg" style="display:none;" class="alert-msg"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <footer>© Месторождение им. Фармана Салманова | Нефтяной комплекс | Газовый комплекс | Энергетика | GPS/ГЛОНАСС</footer>
+</div>
+
+<script>
+    let currentUser = null;
+    let equipmentData = [
+        { name: "Сепаратор НГС-1 (куст 3)", moto: "12450", toLimit: 12500, status: "normal", installed: "15.03.2022", repairs: ["09.12.2023 - замена клапанов"] },
+        { name: "Насос ЦНС-180 (КНС)", moto: "11980", toLimit: 12000, status: "warning", installed: "10.01.2021", repairs: ["05.11.2023 - замена подшипников"] },
+        { name: "АГЗУ Спутник AM40", moto: "8450", toLimit: 10000, status: "normal", installed: "20.07.2022", repairs: ["10.01.2024 - плановая поверка"] }
+    ];
+
+    const equipmentDetails = {
+        "АГЗУ (АГЗУ-1)": {
+            sensors: [
+                { name: "Расходомер", parameter: "Расход нефти", range: "0-400 м³/ч", accuracy: "±0.5%", type: "Ультразвуковой" },
+                { name: "Датчик давления", parameter: "Давление на входе", range: "0-2.5 МПа", accuracy: "±0.1%", type: "Тензометрический" },
+                { name: "Термометр сопротивления", parameter: "Температура", range: "-40...+80°C", accuracy: "±0.3°C", type: "Pt100" }
+            ],
+            history: ["14.05.2025 08:23 - Расход 245 м³/ч, давление 1.82 МПа", "14.05.2025 07:15 - Расход 238 м³/ч, давление 1.80 МПа", "13.05.2025 22:00 - Параметры в норме, стабильная работа"],
+            settings: { setpoint_min: "0 МПа", setpoint_max: "2.0 МПа", alarm_high: "2.2 МПа", alarm_low: "0.2 МПа", flow_setpoint: "200-300 м³/ч" },
+            environment: { temp: "-45...+40°C", humidity: "до 98%", aggressive_media: "H2S, CO2", protection: "IP65, УХЛ1" },
+            compatibility: { systems: "АСУ ТП, SCADA", protocol: "Modbus RTU, HART", data_transmitted: "Расход, давление, температура, статус" },
+            metrology: { last_verification: "10.01.2025", next_verification: "10.01.2026", calibration: "Ежегодная", accuracy_class: "1.0" }
+        },
+        "КНС (КНС-1)": {
+            sensors: [
+                { name: "Датчик вибрации", parameter: "Вибрация насоса", range: "0-50 мм/с", accuracy: "±5%", type: "Пьезоэлектрический" },
+                { name: "Датчик температуры", parameter: "Температура подшипника", range: "0-150°C", accuracy: "±1°C", type: "Термопара" }
+            ],
+            history: ["14.05.2025 08:00 - Давление 16.2 МПа, вибрация 12.5 мм/с", "13.05.2025 23:00 - Температура подшипника 68°C"],
+            settings: { pressure_min: "12 МПа", pressure_max: "18 МПа", vibra_alarm: "15 мм/с", temp_alarm: "85°C" },
+            environment: { temp: "-30...+40°C", humidity: "до 80%", protection: "IP54" },
+            compatibility: { systems: "АСУ ТП, SCADA", protocol: "Modbus", data_transmitted: "Давление, вибрация, температура" },
+            metrology: { last_verification: "10.01.2024", next_verification: "10.01.2025", calibration: "Раз в 6 месяцев" }
+        }
+    };
+
+    const equipmentList = [
+        { name: "АГЗУ (АГЗУ-1)", model: "Спутник AM40-14-400", info: "📅 Установлен: 12.03.2021<br>🔧 Следующее ТО: 15.06.2025<br>✅ Статус: В работе" },
+        { name: "УДХ (УДХ-1)", model: "УДХ-10-2,0", info: "📅 Установлен: 20.05.2022<br>🔧 Следующее ТО: 20.05.2025<br>✅ Статус: В работе" },
+        { name: "КНС (КНС-1)", model: "ЦНС 60-330", info: "📅 Установлен: 10.01.2021<br>🔧 Следующее ТО: 10.04.2025<br>⚠️ Статус: Требуется ТО" },
+        { name: "ДНС (ДНС-1)", model: "Блочная с сепараторами", info: "📅 Установлен: 05.02.2022<br>🔧 Следующее ТО: 05.08.2025<br>✅ Статус: В работе" },
+        { name: "УПСВ / УПН (УПСВ-1)", model: "Блочные с отстойниками", info: "📅 Установлен: 15.03.2020<br>🔧 Следующее ТО: 15.09.2025<br>✅ Статус: В работе" }
+    ];
+
+    let gpg2_active = false, dgu_active = false, emergency_mode = false;
+    let animationInterval;
+
+    function getRoleByEmail(email) {
+        if (email.includes('@oil-engineer.ru')) return 'engineer';
+        if (email.includes('@oil-management.ru')) return 'management';
+        if (email.includes('@oil-economist.ru')) return 'economist';
+        return null;
+    }
+
+    function getRoleDisplayName(role) {
+        if (role === 'engineer') return { text: '🔧 Инженер-механик', class: 'role-engineer', rights: 'Редактирует: Нефтяной комплекс' };
+        if (role === 'management') return { text: '📊 Руководство', class: 'role-management', rights: 'Редактирует: ВСЕ разделы' };
+        return { text: '💰 Экономист', class: 'role-economist', rights: 'Редактирует: Энергетику' };
+    }
+
+    setTimeout(() => {
+        const splash = document.getElementById('splash');
+        if (splash) {
+            splash.style.opacity = '0';
+            setTimeout(() => { splash.style.display = 'none'; openAuthModal(); }, 800);
+        }
+    }, 2800);
+
+    function openAuthModal() { document.getElementById('authModal').style.display = 'flex'; }
+    function closeAuthModal() { document.getElementById('authModal').style.display = 'none'; }
+
+    function loginUser() {
+        const email = document.getElementById('loginEmail').value.trim();
+        const password = document.getElementById('loginPassword').value.trim();
+        const role = getRoleByEmail(email);
+        if (!role) { alert('Неверный формат почты'); return; }
+        if (password !== '123') { alert('Неверный пароль'); return; }
+        const name = email.split('@')[0];
+        currentUser = { name, role };
+        localStorage.setItem('oilgas_current', JSON.stringify({ name, role }));
+        closeAuthModal();
+        document.getElementById('mainApp').style.display = 'block';
+        document.getElementById('userNameDisplay').innerText = name;
+        const roleInfo = getRoleDisplayName(role);
+        document.getElementById('userRoleDisplay').innerText = roleInfo.text;
+        document.getElementById('userRoleDisplay').className = 'role-badge ' + roleInfo.class;
+        document.getElementById('accessLevel').innerText = roleInfo.rights;
+        if (role === 'engineer') loadEquipmentList();
+        loadEquipmentTable();
+        initCellPanel();
+        startVehicleAnimation();
+    }
+
+    function logout() {
+        if (animationInterval) clearInterval(animationInterval);
+        localStorage.removeItem('oilgas_current');
+        document.getElementById('mainApp').style.display = 'none';
+        openAuthModal();
+    }
+
+    function loadEquipmentList() {
+        const container = document.getElementById('equipment-list');
+        if (!container) return;
+        container.innerHTML = '';
+        equipmentData.forEach(equip => {
+            const isWarning = equip.status === 'warning';
+            const percent = (parseInt(equip.moto) / equip.toLimit * 100).toFixed(0);
+            const div = document.createElement('div');
+            div.className = `equipment-item ${isWarning ? 'warning' : ''}`;
+            div.onclick = () => showPassport(equip.name);
+            div.innerHTML = `<div><b>${equip.name}</b><br>🕐 Моточасы: ${equip.moto} / ${equip.toLimit} ч (${percent}%)</div><span class="to-status ${isWarning ? 'warning' : ''}">${isWarning ? '⚠️ ТО!' : '✅ норм'}</span>`;
+            container.appendChild(div);
+        });
+    }
+
+    function showPassport(equipName) {
+        const equip = equipmentData.find(e => e.name === equipName);
+        const passportDiv = document.getElementById('passport-info');
+        passportDiv.innerHTML = `<div><strong>${equip.name}</strong></div><div>📅 Дата установки: ${equip.installed}</div><div>📋 История ремонтов: ${equip.repairs.join(', ') || 'Нет записей'}</div><button class="btn-sm" onclick="alert('Полный паспорт оборудования')">📄 Скачать паспорт</button>`;
+    }
+
+    function createRepairRequest() {
+        const canEdit = currentUser?.role === 'engineer' || currentUser?.role === 'management';
+        if (!canEdit) { alert('Нет прав на создание заявки'); return; }
+        const equip = document.getElementById('repair-equipment').value;
+        const desc = document.getElementById('repair-desc').value.trim() || "Неисправность";
+        const successDiv = document.getElementById('repair-success');
+        successDiv.style.display = 'block';
+        successDiv.innerHTML = `✅ Заявка на "${equip}" отправлена!`;
+        successDiv.style.background = "#d1fae5";
+        successDiv.style.padding = "0.5rem";
+        successDiv.style.borderRadius = "0.5rem";
+        setTimeout(() => successDiv.style.display = 'none', 3000);
+        alert(`📱 Заявка создана!\nОборудование: ${equip}`);
+        document.getElementById('repair-desc').value = '';
+    }
+
+    function editField(fieldId, promptText, block) {
+        const role = currentUser?.role;
+        const canEdit = (role === 'management') || (role === 'engineer' && block === 'oil') || (role === 'economist' && block === 'energy');
+        if (!canEdit) { alert('Нет прав на редактирование'); return; }
+        const currentValue = document.getElementById(fieldId).innerText;
+        const newValue = prompt(`Введите новое значение: ${promptText}`, currentValue);
+        if (newValue && !isNaN(parseFloat(newValue))) {
+            document.getElementById(fieldId).innerText = newValue;
+            if (fieldId === 'total_cons') updateEnergyBalance();
+            alert('✅ Сохранено!');
+        } else if (newValue) alert('Введите число');
+    }
+
+    function loadEquipmentTable() {
+        const tbody = document.getElementById('equipmentTableBody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        equipmentList.forEach(equip => {
+            const row = tbody.insertRow();
+            row.className = 'clickable-row';
+            row.onclick = () => showEquipmentDetail(equip.name);
+            row.insertCell(0).innerHTML = `<strong>${equip.name}</strong>`;
+            row.insertCell(1).innerText = equip.model;
+            row.insertCell(2).innerHTML = equip.info;
+        });
+    }
+
+    function showEquipmentDetail(equipName) {
+        const detail = equipmentDetails[equipName];
+        if (!detail) { alert(`Нет данных по ${equipName}`); return; }
+        document.getElementById('detailTitle').innerText = equipName;
+        let html = `<div class="detail-section"><h4><i class="fas fa-microchip"></i> Перечень датчиков</h4><table class="sensor-table"><tr><th>Датчик</th><th>Параметр</th><th>Диапазон</th><th>Точность</th><th>Тип</th></tr>`;
+        detail.sensors.forEach(s => { html += `<tr><td>${s.name}</td><td>${s.parameter}</td><td>${s.range}</td><td>${s.accuracy}</td><td>${s.type}</td></table>`; });
+        html += `</table></div><div class="detail-section"><h4><i class="fas fa-history"></i> История работы</h4><div class="history-log">`;
+        detail.history.forEach(h => { html += `<p>📌 ${h}</p>`; });
+        html += `</div></div><div class="detail-section"><h4><i class="fas fa-sliders-h"></i> Параметры настройки</h4>`;
+        for (let [k, v] of Object.entries(detail.settings)) html += `<span class="param-tag"><strong>${k}:</strong> ${v}</span> `;
+        html += `</div><div class="detail-section"><h4><i class="fas fa-temperature-low"></i> Среда эксплуатации</h4>`;
+        for (let [k, v] of Object.entries(detail.environment)) html += `<span class="param-tag"><strong>${k}:</strong> ${v}</span> `;
+        html += `</div><div class="detail-section"><h4><i class="fas fa-network-wired"></i> Совместимость с системами</h4>`;
+        for (let [k, v] of Object.entries(detail.compatibility)) html += `<span class="param-tag"><strong>${k}:</strong> ${v}</span> `;
+        html += `</div><div class="detail-section"><h4><i class="fas fa-clipboard-check"></i> Метрологическое обеспечение</h4>`;
+        for (let [k, v] of Object.entries(detail.metrology)) html += `<span class="param-tag"><strong>${k}:</strong> ${v}</span> `;
+        html += `</div>`;
+        document.getElementById('detailBody').innerHTML = html;
+        document.getElementById('detailModal').classList.add('active');
+    }
+
+    function closeDetailModal() { document.getElementById('detailModal').classList.remove('active'); }
+
+    function updateEnergyBalance() {
+        let load1 = parseFloat(document.getElementById('gpg1_load')?.innerText || 80) / 100 * 3.5;
+        let load2 = gpg2_active ? 3.5 * 0.7 : 0;
+        let totalGen = load1 + load2;
+        let consumption = parseFloat(document.getElementById('total_cons')?.innerText || 4.8);
+        document.getElementById('total_gen').innerText = totalGen.toFixed(1);
+        let reserve = totalGen - consumption;
+        document.getElementById('free_reserve').innerText = reserve.toFixed(1);
+        let percent = (consumption / (totalGen || 1)) * 100;
+        if (percent > 100) percent = 100;
+        document.getElementById('balance-fill').style.width = percent + '%';
+        document.getElementById('balance-fill').innerText = percent.toFixed(0) + '%';
+        if (reserve < 0) document.getElementById('reserve_warning').innerHTML = '⚠️ Дефицит мощности!';
+        else document.getElementById('reserve_warning').innerHTML = '';
+    }
+
+    function toggleGPGU2() {
+        gpg2_active = !gpg2_active;
+        const badge = document.getElementById('gpg2_badge');
+        if (gpg2_active) {
+            badge.className = 'status-badge status-work';
+            badge.innerHTML = '🟢 В работе';
+            showAlert('ГПГУ №2 введена в работу');
+        } else {
+            badge.className = 'status-badge status-reserve';
+            badge.innerHTML = '🔵 В резерве';
+            showAlert('ГПГУ №2 выведена в резерв');
+        }
+        updateEnergyBalance();
+    }
+
+    function testDGU() {
+        if (dgu_active) return;
+        dgu_active = true;
+        const badge = document.getElementById('dgu_badge');
+        badge.className = 'status-badge status-work';
+        badge.innerHTML = '🟢 Тестовый запуск';
+        showAlert('ДГУ запущена в тестовом режиме');
+        setTimeout(() => {
+            badge.className = 'status-badge status-reserve';
+            badge.innerHTML = '🔵 Аварийный резерв';
+            dgu_active = false;
+            showAlert('Тестирование ДГУ завершено');
+        }, 10000);
+    }
+
+    function simulateEmergency() {
+        if (emergency_mode) return;
+        emergency_mode = true;
+        showAlert('🚨 АВАРИЯ: ГПГУ №1 отключена!', true);
+        document.getElementById('gpg1_load').innerText = '0';
+        updateEnergyBalance();
+        testDGU();
+        setTimeout(() => {
+            document.getElementById('gpg1_load').innerText = '80';
+            updateEnergyBalance();
+            emergency_mode = false;
+            showAlert('Аварийный режим завершён, ГПГУ №1 восстановлена');
+        }, 15000);
+    }
+
+    function initCellPanel() {
+        const panel = document.getElementById('cell-panel');
+        if (!panel) return;
+        panel.innerHTML = '';
+        const lines = ['ВЛ Луч Север', 'ВЛ Куст 1-4', 'ВЛ Куст 5-8', 'ВЛ Куст 9-12', 'ВЛ Газовый комплекс', 'ВЛ УПН', 'ВЛ ВЖК/АБК', 'Резерв 1', 'Резерв 2'];
+        for (let i = 0; i < 9; i++) {
+            const btn = document.createElement('button');
+            btn.className = 'cell-btn';
+            btn.innerHTML = `Яч. ${i+1}<br>${lines[i].substring(0,8)}`;
+            btn.onclick = () => { document.getElementById('cell-info').innerHTML = `🔌 Ячейка №${i+1}: ${lines[i]} — Нагрузка в норме`; };
+            panel.appendChild(btn);
+        }
+    }
+
+    function startVehicleAnimation() {
+        let pos1 = 300, pos2 = 550, pos3 = 680, convoyPos = 530;
+        let dir1 = 1, dir2 = 1, dir3 = 1;
+        animationInterval = setInterval(() => {
+            pos1 += dir1 * 3;
+            if (pos1 >= 750) { pos1 = 750; dir1 = -1; }
+            if (pos1 <= 200) { pos1 = 200; dir1 = 1; }
+            pos2 += dir2 * 2;
+            if (pos2 >= 750) { pos2 = 750; dir2 = -1; }
+            if (pos2 <= 350) { pos2 = 350; dir2 = 1; }
+            pos3 += dir3 * 2.5;
+            if (pos3 >= 950) { pos3 = 950; dir3 = -1; }
+            if (pos3 <= 500) { pos3 = 500; dir3 = 1; }
+            convoyPos += 2;
+            if (convoyPos > 900) convoyPos = 450;
+            document.getElementById('vehicle1')?.setAttribute('transform', `translate(${pos1-300}, 0)`);
+            document.getElementById('vehicle2')?.setAttribute('transform', `translate(${pos2-550}, 0)`);
+            document.getElementById('vehicle3')?.setAttribute('transform', `translate(${pos3-680}, 0)`);
+            document.getElementById('convoy')?.setAttribute('transform', `translate(${convoyPos-530}, 0)`);
+            if (Math.random() < 0.02) showAlert('⚠️ Тревога: грузовик сошел с маршрута!', true);
+        }, 100);
+    }
+
+    function showAlert(msg, isError = false) {
+        const alertDiv = document.getElementById('alert-msg');
+        if (alertDiv) {
+            alertDiv.style.display = 'block';
+            alertDiv.innerHTML = isError ? `⚠️ ${msg}` : `📢 ${msg}`;
+            setTimeout(() => alertDiv.style.display = 'none', 4000);
+        } else { alert(msg); }
+    }
+
+    function exportData() {
+        const data = { equipment: equipmentData, user: currentUser };
+        const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `backup_${new Date().toISOString().slice(0,19)}.json`;
+        a.click();
+        alert('✅ Данные экспортированы');
+    }
+
+    function importData(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = JSON.parse(e.target.result);
+                if (data.equipment) equipmentData = data.equipment;
+                if (currentUser?.role === 'engineer') loadEquipmentList();
+                alert('✅ Данные импортированы');
+                location.reload();
+            } catch(err) { alert('❌ Ошибка файла'); }
+        };
+        reader.readAsText(file);
+        input.value = '';
+    }
+
+    function activateBlock(blockId) {
+        document.querySelectorAll('.block-pane').forEach(p => p.classList.remove('active-pane'));
+        document.getElementById(`${blockId}-block`).classList.add('active-pane');
+        document.querySelectorAll('.block-btn').forEach(btn => {
+            btn.classList.remove('active');
+            if (btn.getAttribute('data-block') === blockId) btn.classList.add('active');
+        });
+        if (blockId === 'energy') updateEnergyBalance();
+    }
+
+    document.querySelectorAll('.block-btn').forEach(btn => {
+        btn.addEventListener('click', () => activateBlock(btn.getAttribute('data-block')));
+    });
+
+    window.onload = () => {
+        const saved = localStorage.getItem('oilgas_current');
+        if (saved) {
+            const parsed = JSON.parse(saved);
+            currentUser = parsed;
+            document.getElementById('mainApp').style.display = 'block';
+            document.getElementById('userNameDisplay').innerText = parsed.name;
+            const roleInfo = getRoleDisplayName(parsed.role);
+            document.getElementById('userRoleDisplay').innerText = roleInfo.text;
+            document.getElementById('userRoleDisplay').className = 'role-badge ' + roleInfo.class;
+            document.getElementById('accessLevel').innerText = roleInfo.rights;
+            if (parsed.role === 'engineer') loadEquipmentList();
+            loadEquipmentTable();
+            initCellPanel();
+            startVehicleAnimation();
+        }
+    };
+</script>
+</body>
+</html>
